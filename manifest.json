@@ -1,0 +1,63 @@
+import { Profile, Meal } from './types'
+
+const PROFILE_KEY = 'besinai_profile'
+const DAYS_KEY = 'besinai_days'
+
+export function saveProfile(p: Profile) {
+  localStorage.setItem(PROFILE_KEY, JSON.stringify(p))
+}
+
+export function loadProfile(): Profile | null {
+  try {
+    const s = localStorage.getItem(PROFILE_KEY)
+    return s ? JSON.parse(s) : null
+  } catch { return null }
+}
+
+export function getDateKey(offset = 0): string {
+  const d = new Date()
+  d.setDate(d.getDate() + offset)
+  return d.toISOString().split('T')[0]
+}
+
+export function getMeals(dateKey: string): Meal[] {
+  try {
+    const s = localStorage.getItem(DAYS_KEY)
+    const days = s ? JSON.parse(s) : {}
+    return days[dateKey] || []
+  } catch { return [] }
+}
+
+export function addMeal(dateKey: string, meal: Meal) {
+  try {
+    const s = localStorage.getItem(DAYS_KEY)
+    const days = s ? JSON.parse(s) : {}
+    if (!days[dateKey]) days[dateKey] = []
+    days[dateKey].push(meal)
+    localStorage.setItem(DAYS_KEY, JSON.stringify(days))
+  } catch {}
+}
+
+export function deleteMeal(dateKey: string, mealId: string) {
+  try {
+    const s = localStorage.getItem(DAYS_KEY)
+    const days = s ? JSON.parse(s) : {}
+    if (days[dateKey]) {
+      days[dateKey] = days[dateKey].filter((m: Meal) => m.id !== mealId)
+      localStorage.setItem(DAYS_KEY, JSON.stringify(days))
+    }
+  } catch {}
+}
+
+export function calcTDEE(p: Omit<Profile, 'tdee' | 'protein' | 'karb' | 'yag' | 'lif'>): number {
+  let bmr: number
+  if (p.cinsiyet === 'erkek') {
+    bmr = 88.36 + (13.4 * p.kilo) + (4.8 * p.boy) - (5.7 * p.yas)
+  } else {
+    bmr = 447.6 + (9.2 * p.kilo) + (3.1 * p.boy) - (4.3 * p.yas)
+  }
+  let tdee = Math.round(bmr * p.aktivite)
+  if (p.hedef === 'lose') tdee -= 400
+  if (p.hedef === 'gain') tdee += 300
+  return tdee
+}
